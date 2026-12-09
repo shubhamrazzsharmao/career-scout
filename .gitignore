@@ -1,0 +1,40 @@
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
+
+# Private user data and raw local data
+/data/private/
+/data/raw/
+/data/resumes/
+/data/emails/
+/artifacts/private/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# JavaScript / TypeScript
+node_modules/
+.next/
+coverage/
+dist/
+
+# Local tools and OS
+.DS_Store
+.idea/
+*.log
