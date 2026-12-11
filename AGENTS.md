@@ -24,4 +24,12 @@ Before work, read `docs/PROJECT.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`, an
 - Never commit credentials, real resumes, application emails, personal data or sensitive raw snapshots. Use synthetic/redacted fixtures. Keep secrets out of logs and error messages. Enforce ownership and least privilege when user data is introduced.
 
 ## Current state
-The repository is at P0, documentation/bootstrap only. No application code, runtime stack, build commands or testing commands are established yet. Follow `docs/phases/P0-foundation.md` for the immediate scope; update this section as the repository matures.
+
+P0.2 establishes a localhost FastAPI foundation with Alembic, hosted PostgreSQL for daily development, and Compose PostgreSQL 16 for isolated checks. See `docs/phases/P0-foundation.md` for scope and `docs/PROGRESS.md` for verification status.
+
+- From the repository root, use `docker compose up -d --wait db` and `docker compose stop db`.
+- From `backend/`, use `uv sync --locked --no-python-downloads`, `uv run --locked alembic upgrade head`, and `uv run --locked alembic current`. Bootstrap the private schema on a new authorized target with `uv run --locked alembic -x bootstrap_schema=1 upgrade head`.
+- From `backend/`, start the API with `uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000`.
+- From `backend/`, use `uv run --locked ruff check .`, `uv run --locked ruff format --check .`, and `uv run --locked pytest -m 'not integration'`. Use `CAREERSCOUT_TEST_POSTGRES=1 uv run --locked --env-file ../.env.test pytest -m integration` for the read-only readiness check against the separate Compose test database.
+
+See `README.md` for local environment setup and smoke checks. Use Alembic exclusively for app schema changes and limit them to the private `careerscout` schema. Callers own database commits.
