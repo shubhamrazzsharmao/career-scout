@@ -2,7 +2,7 @@
 
 Last updated: 12 December 2026
 Current phase: P0 — Foundation
-P0.3 — CI implemented, runner result pending
+P0.3 — Verified on GitHub Actions. P0 foundation checks complete.
 
 ## Status
 - [x] Initial blueprint reviewed in planning workspace.
@@ -13,16 +13,17 @@ P0.3 — CI implemented, runner result pending
 - [x] Minimum P0.2 architecture and tooling approved.
 - [x] Local runtime foundation implemented.
 - [x] Hybrid PostgreSQL configuration and isolation checks implemented.
-- [ ] Compose health, persistence, live migration and PostgreSQL readiness verified.
+- [x] Compose health, persistence, live migration and PostgreSQL readiness verified on GitHub-hosted Ubuntu.
+- [ ] Compose verification repeated on the owner’s macOS machine.
 - [x] Hosted server version, TLS connectivity, API readiness without Docker and authorized migration verified.
 
 The repository contains the local FastAPI backend, Alembic baseline, tests and a PostgreSQL Compose configuration. The `origin` remote points to `https://github.com/shubhamrazzsharmao/career-scout.git`.
 
 ## Next action
-Verify the Foundation CI run on GitHub-hosted Ubuntu. Docker verification on the owner’s macOS machine remains separate. Resolve D-005 before starting P1.
+Review the successful foundation run and the feature branch under D-008. Docker verification on the owner’s macOS machine remains separate. Resolve D-005 before starting P1.
 
 ## Blockers / open questions
-Docker Compose was detected initially without a running daemon. Docker Desktop could not be launched, and the CLI and application were unavailable on recheck. Container health, volume persistence and live local migration/readiness remain unverified. The owner confirmed the dedicated project setup and authorized the baseline on 12 December. The hosted baseline and readiness are verified. Supabase runs PostgreSQL 17.12, while Compose targets PostgreSQL 16.
+Docker Compose was detected initially without a running daemon. Docker Desktop could not be launched, and the CLI and application were unavailable on recheck. Container health, volume persistence and live migration/readiness passed on GitHub-hosted Ubuntu. These checks have yet to run on the owner’s macOS machine. The owner confirmed the dedicated project setup and authorized the baseline on 12 December. The hosted baseline and readiness are verified. Supabase runs PostgreSQL 17.12, while Compose targets PostgreSQL 16.
 
 D-005 (first usable slice) and D-007 (freshness) remain pending. D-008 is accepted. The blueprint page-count verification from P0.0 found 26 pages with Core Graphics and eight with the `file` command. The phase citations were kept as written.
 
@@ -77,6 +78,7 @@ D-005 (first usable slice) and D-007 (freshness) remain pending. D-008 is accept
 
 ### P0.3 — Foundation CI implementation
 - Recorded the full D-008 approval and updated the phase spec, README and repository instructions. Foundation CI checks the locked environment and verifies PostgreSQL 16 using a run-specific Compose project on GitHub-hosted Ubuntu.
-- Locally verified workflow YAML and shell syntax, lockfile consistency, locked dependency installation, Ruff lint and formatting, all 21 unit tests with warnings as errors, and offline SQL for the Alembic baseline. Docker remained unavailable on macOS. The GitHub-hosted database checks await an observed runner result.
+- Locally verified workflow YAML and shell syntax, lockfile consistency, locked dependency installation, Ruff lint and formatting, all 21 unit tests with warnings as errors, and offline SQL for the Alembic baseline. Docker remained unavailable on macOS.
+- [Foundation CI run 48899207365](https://github.com/shubhamrazzsharmao/career-scout/actions/runs/48899207365) succeeded for `f4a58f6`. GitHub reported success for locked quality checks, fresh healthy PostgreSQL 16, Alembic `0001 (head)`, the live readiness test with the no-skip assertion, liveness and readiness during database downtime, recovery and revision persistence across container recreation, and disposable volume cleanup.
 
 For future entries record date, task, files changed, tests/checks actually run and results, blockers, and next action. Do not add personal data or secrets.

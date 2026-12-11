@@ -3,7 +3,7 @@
 A career-page-first job discovery and application workflow for personal use first, with a path to multi-user operation.
 
 ## Status
-P0.2 is implemented and partially verified. The hosted baseline and readiness checks passed on Supabase PostgreSQL 17.12. Local Compose still targets PostgreSQL 16. Container health, volume persistence, migrations and the live integration test remain pending.
+The P0 foundation passed verification on GitHub-hosted Ubuntu using Compose PostgreSQL 16. The hosted baseline and readiness checks also passed on Supabase PostgreSQL 17.12. Docker verification on the development Mac remains pending.
 
 ## Start here
 - [Repository instructions](AGENTS.md)
