@@ -70,4 +70,9 @@ D-005 (first usable slice), D-007 (freshness) and the Git, merge and CI portions
 - Inspected the schemas before migration and confirmed the application schema was absent. Applied the authorized Alembic baseline and verified `0001 (head)`. The catalog comparison showed only the new `careerscout` schema, its version table and the table's primary-key index.
 - FastAPI TestClient returned HTTP 200 for both `/health` and `/ready` using the live hosted database without Docker. Local Compose verification remains pending.
 
+### 2026-12-12 — P0.2 review follow-up
+- Tested FastAPI TestClient with standard HTTPX 0.28.1. It passed the unit suite but triggered Starlette 1.10.0's fallback deprecation warning. Retained HTTPX2 as Starlette's supported TestClient dependency and restored the original lockfile, including HTTPX2 2.18.1, without dependency upgrades.
+- Clarified isolated readiness and migration verification in `README.md`. With a synthetic test env file, verified that uv and app settings select the same loopback target for Alembic and the explicit test URL. Offline Alembic rendered the expected private-schema baseline without connecting to a database. Compose PostgreSQL 16 and hosted PostgreSQL 17.12 remain a known environment mismatch.
+- Ran `uv sync --locked --no-python-downloads`, `uv lock --check --offline`, Ruff lint and format checks, and `pytest -m 'not integration' -W error`. All 21 unit tests passed with warnings treated as errors. Confirmed FastAPI TestClient uses HTTPX2. Docker was unavailable, so the isolated live readiness, migration and persistence checks remain pending.
+
 For future entries record date, task, files changed, tests/checks actually run and results, blockers, and next action. Do not add personal data or secrets.

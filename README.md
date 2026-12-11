@@ -32,7 +32,7 @@ Before switching databases, stop Uvicorn, clear any exported overrides with `uns
    ```
 
    A bare `postgresql://` URI also works. Remote URLs default to `sslmode=require`, which enforces TLS. Use `verify-full` to authenticate the server and verify its hostname. The application pool uses two connections per process with no overflow, a five-second pool wait, a five-second connect timeout, pre-ping, and recycling after 300 seconds. Alembic uses an unpooled connection. [Supabase certificate setup](https://supabase.com/docs/guides/database/psql)
-4. Use the Supabase SQL Editor to run `SHOW server_version;` and compare the reported major version with local PostgreSQL 16. The dedicated development project reported PostgreSQL 17.12 during hosted verification. Keep migrations compatible with PostgreSQL 16 and verify them in Compose before applying them to the hosted project.
+4. Use the Supabase SQL Editor to run `SHOW server_version;` and compare the reported major version with local PostgreSQL 16. The dedicated development project reported PostgreSQL 17.12 during hosted verification. This is a known environment mismatch with Compose PostgreSQL 16. Keep migrations compatible with PostgreSQL 16 and verify them in Compose before applying them to the hosted project.
 5. After authorizing the baseline on that dedicated project, follow **Migrations** below. Start the API normally with Docker stopped. If switching the URL temporarily for a direct migration, restore the session URL before starting the API.
 
 ### Local Docker PostgreSQL
@@ -84,6 +84,8 @@ uv run --locked ruff format --check .
 uv run --locked pytest -m 'not integration'
 ```
 
+### Isolated PostgreSQL readiness test
+
 For the read-only PostgreSQL integration test, create a separate ignored `.env.test` at the **repository root**. Replace both instances of `<test-password>` with the same generated local test password.
 
 ```dotenv
@@ -94,13 +96,36 @@ POSTGRES_PORT=55432
 CAREERSCOUT_TEST_DATABASE_URL=postgresql://careerscout_test:<test-password>@127.0.0.1:55432/careerscout_test
 ```
 
-Choose a free non-default port and update both port entries if needed. Clear exported `POSTGRES_*` variables before starting the separate Compose project so it uses `.env.test`.
+Generate a local test password with `openssl rand -hex 24`. Choose a free non-default port and update both port entries together. From the repository root, start the separate Compose project with `--env-file .env.test`. Exported variables take precedence over the file, so clear any existing overrides first.
 
 ```sh
 unset POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_PORT CAREERSCOUT_TEST_DATABASE_URL
 docker compose -p careerscout-test --env-file .env.test up -d --wait db
+docker compose -p careerscout-test --env-file .env.test port db 5432
 cd backend
-CAREERSCOUT_TEST_POSTGRES=1 uv run --locked --env-file ../.env.test pytest -m integration
+env -u CAREERSCOUT_TEST_DATABASE_URL CAREERSCOUT_TEST_POSTGRES=1 \
+  uv run --locked --env-file ../.env.test pytest -m integration
 ```
 
-The test requires its own URL, loopback, a non-default port, and the dedicated database and role. It cannot fall back to the hosted development URL. From the **repository root**, stop the test database with `docker compose -p careerscout-test --env-file .env.test stop db`.
+Confirm the published port matches `CAREERSCOUT_TEST_DATABASE_URL`. uv loads that variable from `.env.test`, and the test validates it before overriding the app's `DATABASE_URL` for the test process. The guard requires loopback, a non-default port, and the dedicated database and role. A missing or remote test URL fails before any connection.
+
+### Isolated live migration verification
+
+Start the isolated database as above with a fresh test volume. If a previous run already migrated that volume, use a fresh Compose project name and an available test port to verify the baseline from scratch. Use that project name for the start, port check and stop commands.
+
+Run the following from **`backend/`** with the isolated container running. The command clears inherited local database fields, forces `DATABASE_URL` empty for the child process, and checks the test settings before invoking Alembic. An empty `DATABASE_URL` selects the loopback settings from `.env.test` even if the root `.env` contains a hosted URL.
+
+```sh
+env -u POSTGRES_DB -u POSTGRES_USER -u POSTGRES_PASSWORD -u POSTGRES_PORT \
+  DATABASE_URL= uv run --locked --env-file ../.env.test sh -ec '
+    test -z "${DATABASE_URL:-}"
+    test "${POSTGRES_DB:-}" = careerscout_test
+    test "${POSTGRES_USER:-}" = careerscout_test
+    test -n "${POSTGRES_PASSWORD:-}"
+    test "${POSTGRES_PORT:-5432}" != 5432
+    alembic -x bootstrap_schema=1 upgrade head
+    alembic current
+  '
+```
+
+Expect `0001 (head)`. To verify persistence, stop and restart the same Compose project, then rerun the guarded command with the upgrade line removed. Stop the test database from the **repository root** with `docker compose -p careerscout-test --env-file .env.test stop db`. The stop command preserves the isolated volume.
