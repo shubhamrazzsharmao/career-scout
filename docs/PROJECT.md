@@ -50,4 +50,4 @@ Python 3.12 with uv, FastAPI, Uvicorn, Pydantic Settings, synchronous SQLAlchemy
 
 ## Future technology baseline
 
-Redis, Celery, Celery Beat and PostgreSQL vector extensions are deferred. Web and extension tooling, embeddings, LLM providers, LaTeX compilation and object storage remain future proposals. CI conventions are pending. Public deployment and Google sign-in are deferred. Sentry is outside P0.2.
+Redis, Celery, Celery Beat and PostgreSQL vector extensions are deferred. Web and extension tooling, embeddings, LLM providers, LaTeX compilation and object storage remain future proposals. D-008 approves foundation CI on GitHub Actions. Public deployment and Google sign-in are deferred. Sentry is outside P0.2.

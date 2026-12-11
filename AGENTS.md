@@ -32,4 +32,6 @@ P0.2 establishes a localhost FastAPI foundation with Alembic, hosted PostgreSQL 
 - From `backend/`, start the API with `uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000`.
 - From `backend/`, use `uv run --locked ruff check .`, `uv run --locked ruff format --check .`, and `uv run --locked pytest -m 'not integration'`. Use `CAREERSCOUT_TEST_POSTGRES=1 uv run --locked --env-file ../.env.test pytest -m integration` for the read-only readiness check against the separate Compose test database.
 
-See `README.md` for local environment setup and smoke checks. Use Alembic exclusively for app schema changes and limit them to the private `careerscout` schema. Callers own database commits.
+P0.3 adds Foundation CI for branch pushes, pull requests into `main`, and manual dispatch. It runs the locked lint and unit checks and uses a disposable Compose PostgreSQL 16 database on GitHub-hosted Ubuntu. Use short-lived branches, owner review, and successful CI before squash merging pull requests into `main`.
+
+See `README.md` for local setup, isolated checks, and how to inspect CI failures. Use Alembic exclusively for app schema changes and limit them to the private `careerscout` schema. Callers own database commits.

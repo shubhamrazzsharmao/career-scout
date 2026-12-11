@@ -2,7 +2,7 @@
 
 Last updated: 12 December 2026
 Current phase: P0 — Foundation
-P0.2 — Implemented, partially verified
+P0.3 — CI implemented, runner result pending
 
 ## Status
 - [x] Initial blueprint reviewed in planning workspace.
@@ -19,12 +19,12 @@ P0.2 — Implemented, partially verified
 The repository contains the local FastAPI backend, Alembic baseline, tests and a PostgreSQL Compose configuration. The `origin` remote points to `https://github.com/shubhamrazzsharmao/career-scout.git`.
 
 ## Next action
-Finish isolated Compose verification when Docker is available. Resolve D-005 before starting P1.
+Verify the Foundation CI run on GitHub-hosted Ubuntu. Docker verification on the owner’s macOS machine remains separate. Resolve D-005 before starting P1.
 
 ## Blockers / open questions
 Docker Compose was detected initially without a running daemon. Docker Desktop could not be launched, and the CLI and application were unavailable on recheck. Container health, volume persistence and live local migration/readiness remain unverified. The owner confirmed the dedicated project setup and authorized the baseline on 12 December. The hosted baseline and readiness are verified. Supabase runs PostgreSQL 17.12, while Compose targets PostgreSQL 16.
 
-D-005 (first usable slice), D-007 (freshness) and the Git, merge and CI portions of D-008 remain pending. The blueprint page-count verification from P0.0 found 26 pages with Core Graphics and eight with the `file` command. The phase citations were kept as written.
+D-005 (first usable slice) and D-007 (freshness) remain pending. D-008 is accepted. The blueprint page-count verification from P0.0 found 26 pages with Core Graphics and eight with the `file` command. The phase citations were kept as written.
 
 ## Session log
 ### 2026-12-09 — Planning
@@ -74,5 +74,9 @@ D-005 (first usable slice), D-007 (freshness) and the Git, merge and CI portions
 - Tested FastAPI TestClient with standard HTTPX 0.28.1. It passed the unit suite but triggered Starlette 1.10.0's fallback deprecation warning. Retained HTTPX2 as Starlette's supported TestClient dependency and restored the original lockfile, including HTTPX2 2.18.1, without dependency upgrades.
 - Clarified isolated readiness and migration verification in `README.md`. With a synthetic test env file, verified that uv and app settings select the same loopback target for Alembic and the explicit test URL. Offline Alembic rendered the expected private-schema baseline without connecting to a database. Compose PostgreSQL 16 and hosted PostgreSQL 17.12 remain a known environment mismatch.
 - Ran `uv sync --locked --no-python-downloads`, `uv lock --check --offline`, Ruff lint and format checks, and `pytest -m 'not integration' -W error`. All 21 unit tests passed with warnings treated as errors. Confirmed FastAPI TestClient uses HTTPX2. Docker was unavailable, so the isolated live readiness, migration and persistence checks remain pending.
+
+### P0.3 — Foundation CI implementation
+- Recorded the full D-008 approval and updated the phase spec, README and repository instructions. Foundation CI checks the locked environment and verifies PostgreSQL 16 using a run-specific Compose project on GitHub-hosted Ubuntu.
+- Locally verified workflow YAML and shell syntax, lockfile consistency, locked dependency installation, Ruff lint and formatting, all 21 unit tests with warnings as errors, and offline SQL for the Alembic baseline. Docker remained unavailable on macOS. The GitHub-hosted database checks await an observed runner result.
 
 For future entries record date, task, files changed, tests/checks actually run and results, blockers, and next action. Do not add personal data or secrets.

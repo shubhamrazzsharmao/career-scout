@@ -30,16 +30,15 @@ Status: Accepted (9 December 2026)
 P0.2 runs the application on localhost and keeps private user data out of the foundation. The hosted development database is covered by the D-004 refinement. Defer Google sign-in, cloud deployment and production infrastructure. Sentry is outside the current scope. Establish authentication and authorization before exposing private user functionality to other users.
 
 ## D-008 — Git and quality conventions
-Status: Partially accepted (9 December 2026)
+Status: Accepted (P0.3)
 
-Use a version-controlled uv lockfile, pytest for tests and Ruff for linting and formatting. Git branching, merge policy and CI conventions remain pending.
+Use short-lived feature branches and pull requests targeting `main`. Require successful CI and owner review before squash merging. Track the uv lockfile and use pytest and Ruff. Run minimal GitHub Actions CI with isolated PostgreSQL 16 integration and migration verification.
 
 ## Pending decisions (not implementation authorization)
 | ID | Topic | Current proposal / question |
 |---|---|---|
 | D-005 | First usable slice | Start with one Greenhouse board and validated persistence; later expand coverage and matching. Agree MVP targets before P1 work. |
 | D-007 | Lifecycle freshness | Resolve the blueprint's six-hour shortcut versus live pre-apply verification. Distinguish network failure from confirmed closure before implementing lifecycle rules. |
-| D-008 | Git and CI conventions | Confirm branch strategy, merge policy and CI checks before establishing team or automation conventions. |
 
 ## Template for future decisions
 - ID and title:

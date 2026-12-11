@@ -1,0 +1,142 @@
+name: Foundation CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.7.2'
+          enable-cache: false
+
+      - name: Check lockfile, lint, formatting and unit tests
+        working-directory: backend
+        run: |
+          uv lock --check
+          uv sync --locked --no-python-downloads
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+          uv run --locked pytest -m 'not integration' -W error
+
+      - name: Configure disposable PostgreSQL
+        id: postgres
+        run: |
+          docker info --format '{{.ServerVersion}}'
+          docker compose version
+
+          password=$(openssl rand -hex 24)
+          url="postgresql://careerscout_test:${password}@127.0.0.1:55432/careerscout_test"
+          echo "::add-mask::$password"
+          echo "::add-mask::$url"
+          {
+            echo "COMPOSE_PROJECT_NAME=careerscout-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            echo 'POSTGRES_DB=careerscout_test'
+            echo 'POSTGRES_USER=careerscout_test'
+            echo "POSTGRES_PASSWORD=$password"
+            echo 'POSTGRES_PORT=55432'
+            echo 'DATABASE_URL='
+            echo "CAREERSCOUT_TEST_DATABASE_URL=$url"
+          } >> "$GITHUB_ENV"
+
+      - name: Start PostgreSQL and verify a fresh database
+        run: |
+          docker compose config --quiet
+          docker compose up -d --wait --wait-timeout 60 db
+          test "$(docker compose port db 5432)" = "127.0.0.1:$POSTGRES_PORT"
+          psql_ci() {
+            docker compose exec -T db psql -X -Atq -v ON_ERROR_STOP=1 \
+              -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$1"
+          }
+          test "$(psql_ci "SELECT current_setting('server_version_num')::int / 10000")" = 16
+          test "$(psql_ci "SELECT to_regnamespace('careerscout') IS NULL AND to_regclass('public.alembic_version') IS NULL")" = t
+
+      - name: Apply and verify the Alembic baseline
+        working-directory: backend
+        run: |
+          DATABASE_URL="$CAREERSCOUT_TEST_DATABASE_URL" uv run --locked alembic -x bootstrap_schema=1 upgrade head
+          current=$(DATABASE_URL="$CAREERSCOUT_TEST_DATABASE_URL" uv run --locked alembic current)
+          echo "$current"
+          test "$current" = '0001 (head)'
+
+      - name: Run the live PostgreSQL integration test
+        working-directory: backend
+        env:
+          CAREERSCOUT_TEST_POSTGRES: '1'
+        run: |
+          uv run --locked pytest -m integration -W error --junitxml="$RUNNER_TEMP/postgres-test.xml"
+          uv run --locked python - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          report = Path(os.environ["RUNNER_TEMP"]) / "postgres-test.xml"
+          cases = ElementTree.parse(report).findall(".//testcase")
+          if not cases or any(case.find("skipped") is not None for case in cases):
+              raise SystemExit("The live PostgreSQL test must execute without skipping")
+          PY
+
+      - name: Verify readiness failure, recovery and volume persistence
+        run: |
+          check_api() {
+            DATABASE_URL="$CAREERSCOUT_TEST_DATABASE_URL" uv run --locked --directory backend python -W error - "$1" <<'PY'
+          import sys
+
+          from fastapi.testclient import TestClient
+
+          from app.main import app
+
+          with TestClient(app) as client:
+              health = client.get("/health")
+              ready = client.get("/ready")
+              print(f"/health {health.status_code}; /ready {ready.status_code}")
+              assert health.status_code == 200
+              assert ready.status_code == int(sys.argv[1])
+          PY
+          }
+
+          old_container=$(docker compose ps -q db)
+          test -n "$old_container"
+          docker compose stop --timeout 15 db
+          check_api 503
+
+          docker compose up -d --force-recreate --wait --wait-timeout 60 db
+          new_container=$(docker compose ps -q db)
+          test -n "$new_container"
+          test "$old_container" != "$new_container"
+          version=$(docker compose exec -T db psql -X -Atq -v ON_ERROR_STOP=1 \
+            -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+            -c 'SELECT version_num FROM careerscout.alembic_version')
+          test "$version" = '0001'
+          echo "Revision $version persisted across container recreation"
+          check_api 200
+
+      - name: Remove disposable CI database and volume
+        if: always() && steps.postgres.outcome == 'success'
+        run: docker compose down --volumes --timeout 15

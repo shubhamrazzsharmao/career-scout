@@ -129,3 +129,11 @@ env -u POSTGRES_DB -u POSTGRES_USER -u POSTGRES_PASSWORD -u POSTGRES_PORT \
 ```
 
 Expect `0001 (head)`. To verify persistence, stop and restart the same Compose project, then rerun the guarded command with the upgrade line removed. Stop the test database from the **repository root** with `docker compose -p careerscout-test --env-file .env.test stop db`. The stop command preserves the isolated volume.
+
+## GitHub Actions
+
+Foundation CI runs on pushes to branches (including `main`), pull requests targeting `main`, and manual dispatch. Overlapping push and pull-request runs for the same source branch share a concurrency group, so GitHub cancels superseded runs. Use short-lived branches, pull requests into `main`, and a squash merge after successful CI and owner review.
+
+The GitHub-hosted Ubuntu job checks the uv lockfile, installs locked dependencies and runs Ruff and the non-integration tests with warnings as errors. It then provisions an isolated PostgreSQL 16 instance using the same Compose file, a generated password, a run-specific project and a non-default loopback port. It checks the fresh database, Alembic baseline, real readiness integration test, readiness failure and recovery, and named-volume persistence across container recreation. Cleanup removes only the disposable CI containers and volume. The job uses no hosted database credentials.
+
+Open **Actions → Foundation CI**, select the run for the commit, then expand the failing step in the **foundation** job. The **Checks** tab of a pull request also links to its run. A successful runner check verifies Compose on Ubuntu. The local instructions above reproduce the setup on a Docker-enabled machine. Hosted Supabase uses PostgreSQL 17.12 and remains separate from both.
