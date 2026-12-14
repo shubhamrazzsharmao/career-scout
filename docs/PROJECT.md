@@ -44,5 +44,10 @@ Build a platform that finds relevant, currently open jobs directly from employer
 
 The original 20-week timeline assumes 2–3 part-time contributors. Targets are blueprint goals, not achieved results or commitments for the owner's personal MVP. Prioritize a smaller useful ingestion and matching slice first; revised scope and timing require approval.
 
-## Technology baseline — proposed, not yet locked
-Python 3.12, FastAPI, Pydantic, SQLAlchemy 2, Alembic; PostgreSQL 16 with pgvector/pg_trgm; Redis 7 and Celery; httpx and offline test fixtures; pytest, Docker Compose, GitHub Actions. Later: Next.js/TypeScript/Tailwind/shadcn, MV3 extension, local sentence embeddings, LiteLLM, Jinja2/Tectonic, object storage. Exact versions, setup commands, auth, hosting and provider selection remain to be agreed at the appropriate phase. Do not install the entire stack during documentation bootstrap.
+## Approved P0.2 runtime
+
+Python 3.12 with uv, FastAPI, Uvicorn, Pydantic Settings, synchronous SQLAlchemy 2.x with Psycopg 3, Alembic, and PostgreSQL. Daily development uses a dedicated Supabase-hosted PostgreSQL project over TLS. Use PostgreSQL 16 under Docker Compose for isolated integration and migration verification. The FastAPI process stays on localhost. pytest and Ruff cover testing and code quality. See D-003, D-004, D-006 and D-008 in `DECISIONS.md`.
+
+## Future technology baseline
+
+Redis, Celery, Celery Beat and PostgreSQL vector extensions are deferred. Web and extension tooling, embeddings, LLM providers, LaTeX compilation and object storage remain future proposals. D-008 approves foundation CI on GitHub Actions. Public deployment and Google sign-in are deferred. Sentry is outside P0.2.
